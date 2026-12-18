@@ -1,6 +1,6 @@
 # NullPass
 
-Local password manager. Everything stays on your machine — no accounts, no sync, no telemetry.
+A local password manager for Linux and Windows. The vault stays on your device. The optional Have I Been Pwned check makes a network request.
 
 ---
 
