@@ -1,66 +1,42 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
-SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-INSTALL="$HOME/.local/share/NullPass"
-BIN="$HOME/.local/bin"
-DESK="$HOME/.local/share/applications"
+source_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+install_dir="$HOME/.local/share/NullPass"
+bin_dir="$HOME/.local/bin"
+desktop_dir="$HOME/.local/share/applications"
 
-echo "NullPass installer"
-echo "------------------"
-
-if ! command -v python3 &>/dev/null; then
-    echo "Python 3 not found."
-    echo "Arch:    sudo pacman -S python"
-    echo "Ubuntu:  sudo apt install python3"
+if ! command -v python3 >/dev/null; then
+    printf '%s\n' 'NullPass requires Python 3.' >&2
     exit 1
 fi
-
-PY=$(command -v python3)
-echo "[ok] $($PY --version)"
-
-if ! $PY -c "import tkinter" &>/dev/null; then
-    echo "Installing tkinter..."
-    if   command -v pacman &>/dev/null; then sudo pacman -S --noconfirm tk
-    elif command -v apt    &>/dev/null; then sudo apt install -y python3-tk
-    elif command -v dnf    &>/dev/null; then sudo dnf install -y python3-tkinter
-    fi
+if ! python3 -c 'import tkinter' >/dev/null 2>&1; then
+    printf '%s\n' 'Install Tkinter from your Linux distribution, then run this installer again.' >&2
+    exit 1
+fi
+mkdir -p "$install_dir"
+if ! python3 -m venv "$install_dir/.venv"; then
+    printf '%s\n' 'Could not create a virtual environment. Check that your Python venv package is installed.' >&2
+    exit 1
+fi
+python="$install_dir/.venv/bin/python"
+"$python" -m pip install cryptography argon2-cffi Pillow
+cp "$source_dir/nullpass.py" "$install_dir/"
+if [[ -f "$source_dir/icon.png" ]]; then
+    cp "$source_dir/icon.png" "$install_dir/"
 fi
 
-echo "Installing packages..."
-$PY -m pip install --quiet cryptography argon2-cffi Pillow 2>/dev/null || \
-$PY -m pip install --quiet --break-system-packages cryptography argon2-cffi Pillow
-echo "[ok] packages"
-
-mkdir -p "$INSTALL"
-cp "$SCRIPT/nullpass.py" "$INSTALL/"
-[ -f "$SCRIPT/icon.png" ] && cp "$SCRIPT/icon.png" "$INSTALL/"
-echo "[ok] installed to $INSTALL"
-
-mkdir -p "$BIN"
-printf '#!/usr/bin/env bash\nexec %s "%s/nullpass.py" "$@"\n' "$PY" "$INSTALL" > "$BIN/nullpass"
-chmod +x "$BIN/nullpass"
-echo "[ok] launcher: $BIN/nullpass"
-
-mkdir -p "$DESK"
-cat > "$DESK/nullpass.desktop" <<EOF
+mkdir -p "$bin_dir" "$desktop_dir"
+printf '#!/usr/bin/env bash\nexec %q %q "$@"\n' "$python" "$install_dir/nullpass.py" > "$bin_dir/nullpass"
+chmod +x "$bin_dir/nullpass"
+cat > "$desktop_dir/nullpass.desktop" <<DESKTOP
 [Desktop Entry]
 Name=NullPass
 Comment=Password manager
-Exec=$BIN/nullpass
-Icon=$INSTALL/icon.png
+Exec="$bin_dir/nullpass"
+Icon=$install_dir/icon.png
 Terminal=false
 Type=Application
 Categories=Utility;Security;
-EOF
-command -v update-desktop-database &>/dev/null && update-desktop-database "$DESK" 2>/dev/null || true
-echo "[ok] desktop entry"
-
-if [[ ":$PATH:" != *":$BIN:"* ]]; then
-    echo ""
-    echo "Add to ~/.bashrc or ~/.zshrc:"
-    echo "  export PATH=\"\$HOME/.local/bin:\$PATH\""
-fi
-
-echo ""
-echo "Done. Run: nullpass"
+DESKTOP
+printf 'Installed. Run %s\n' "$bin_dir/nullpass"
