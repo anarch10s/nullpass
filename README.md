@@ -36,9 +36,9 @@ First launch asks for a language (English / Русский), then lets you set a
 
 **Linux**
 ```bash
-chmod +x install.sh && ./install.sh
+bash install.sh
 ```
-Installs to `~/.local/share/NullPass`, creates a launcher at `~/.local/bin/nullpass` and a `.desktop` entry.
+Install Python, Tkinter, and venv through your distribution first. The installer uses a virtual environment in `~/.local/share/NullPass`; it never invokes sudo or modifies system Python. The launcher is `~/.local/bin/nullpass`.
 
 **Windows**
 ```
